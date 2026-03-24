@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Smart Home — From PESTEL to Business Model Innovation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],serif:['Merriweather','serif']}}}}
+</script>
+<style>
+@keyframes fadeInUp{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+.animate-fade-in{animation:fadeInUp .5s ease-out forwards}
+.perspective{perspective:1000px}
+.transform-style-3d{transform-style:preserve-3d}
+.backface-hidden{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rotate-y-180{transform:rotateY(180deg)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}
+.dark ::-webkit-scrollbar-thumb{background:#475569}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback}=React;
+
+/* ─── SVG Icons ─── */
+const IconBookOpen=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+const IconAlertTriangle=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+const IconCheckCircle=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+const IconGlobe=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+const IconChevronRight=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>;
+const IconChevronUp=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="18 15 12 9 6 15"/></svg>;
+const IconMenu=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
+const IconX=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const IconMoon=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>;
+const IconSun=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>;
+const IconPlay=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+const IconPause=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
+const IconSquare=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>;
+const IconArrowRight=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>;
+const IconActivity=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+const IconCpu=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>;
+const IconTrendingUp=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>;
+const IconLayers=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>;
+const IconFlag=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>;
+const IconZap=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+const IconFlask=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9 3h6v7l5 8H4l5-8V3z"/><line x1="8" y1="3" x2="16" y2="3"/></svg>;
+const IconZapLab=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/><circle cx="18" cy="18" r="4" fill="none"/></svg>;
+const IconHome=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+const IconShield=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+const IconHeart=({size=24,className=""})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>;
+
+/* ─── Shared Components ─── */
+const H2=({children,icon,number})=>(
+  <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black text-[#004030] dark:text-[#D8C3A5] mb-6 flex items-center gap-3">
+    {icon&&<span className="text-2xl">{icon}</span>}
+    {number!==undefined&&<span>{number}.</span>}
+    <span>{children}</span>
+  </h2>
+);
+
+const FlipCard=({front,back,t})=>{
+  const[flipped,setFlipped]=useState(false);
+  return(
+    <div className="perspective cursor-pointer h-36" onClick={()=>setFlipped(!flipped)}>
+      <div className={`transform-style-3d relative w-full h-full transition-transform duration-500 ${flipped?'rotate-y-180':''}`}>
+        <div className="backface-hidden absolute inset-0 bg-white dark:bg-slate-800 rounded-xl p-4 flex flex-col items-center justify-center border border-slate-200 dark:border-slate-700 shadow-sm">
+          <p className="font-serif font-bold text-center text-[#004030] dark:text-[#D8C3A5]">{front}</p>
+          <p className="text-xs text-slate-400 mt-2">{t.flip_prompt}</p>
+        </div>
+        <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#004030] dark:bg-slate-700 rounded-xl p-4 flex items-center justify-center">
+          <p className="text-sm text-center text-[#D8C3A5] dark:text-slate-200 leading-relaxed">{back}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ModuleQuiz=({questions,t,moduleId,onQuizSubmit})=>{
+  const[selected,setSelected]=useState({});
+  const[submitted,setSubmitted]=useState(false);
+  const[quizIndices]=useState(()=>[...Array(questions.length).keys()].sort(()=>Math.random()-0.5).slice(0,4));
+  const score=submitted?quizIndices.filter((qIdx,i)=>selected[i]===questions[qIdx].ans).length:0;
+  return(
+    <div className="mt-8 bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
+      <h3 className="text-lg font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-6">{t.quiz_title}</h3>
+      {quizIndices.map((qIdx,i)=>{const q=questions[qIdx];return(
+        <div key={qIdx} className="mb-6"><p className="font-bold mb-3">{i+1}. {q.q}</p>
+        <div className="space-y-2">{q.opts.map((opt,oIdx)=>(
+          <button key={oIdx} onClick={()=>!submitted&&setSelected(s=>({...s,[i]:oIdx}))}
+            className={`w-full text-left px-4 py-3 rounded-lg border transition-all text-sm ${submitted?oIdx===q.ans?'bg-green-100 border-green-500 dark:bg-green-900/30':selected[i]===oIdx?'bg-red-100 border-red-400 dark:bg-red-900/30':'border-slate-200 dark:border-slate-700':selected[i]===oIdx?'border-[#004030] dark:border-[#D8C3A5] bg-[#004030]/5':'border-slate-200 dark:border-slate-700 hover:border-slate-400'}`}>{opt}</button>
+        ))}</div>
+        {submitted&&<p className="mt-2 text-sm text-slate-600 dark:text-slate-400 italic">{t.explanation}: {q.exp}</p>}
+        </div>)})}
+      {submitted&&<div className="mb-4 p-3 bg-[#004030]/10 dark:bg-[#D8C3A5]/10 rounded-lg font-bold text-[#004030] dark:text-[#D8C3A5]">{t.score}: {score}/{quizIndices.length}</div>}
+      {!submitted
+        ?<button onClick={()=>{setSubmitted(true);const c=quizIndices.filter((qIdx,i)=>selected[i]===questions[qIdx].ans).length;onQuizSubmit(moduleId,c,quizIndices.length);}}
+          disabled={Object.keys(selected).length<quizIndices.length}
+          className="px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg disabled:opacity-40">{t.submit}</button>
+        :<button onClick={()=>{setSelected({});setSubmitted(false);}}
+          className="px-6 py-2 border border-[#004030] dark:border-[#D8C3A5] text-[#004030] dark:text-[#D8C3A5] font-bold rounded-lg">{t.retry}</button>}
+    </div>
+  );
+};
+
+const LinkCard=({label,url,desc})=>(
+  <a href={url} target="_blank" rel="noopener noreferrer" className="block bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all group">
+    <div className="flex items-start justify-between gap-2 mb-2">
+      <span className="font-bold font-serif text-sm text-[#004030] dark:text-[#D8C3A5] group-hover:underline leading-snug">{label}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 opacity-40"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </div>
+    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{desc}</p>
+  </a>
+);
+
+/* ─── Lab Components (Top-level, outside App) ─── */
+const MarketGrowthLab=({lang})=>{
+  const[year,setYear]=useState(2024);
+  const data=[{y:2020,v:85},{y:2021,v:95},{y:2022,v:104},{y:2023,v:115},{y:2024,v:128},{y:2025,v:163},{y:2026,v:210},{y:2027,v:270},{y:2028,v:345},{y:2029,v:435},{y:2030,v:537}];
+  const maxV=537;const cur=data.find(d=>d.y===year)||data[0];
+  return(
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-serif font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{lang==='zh'?'📊 全球 Smart Home 市場預測':'📊 Global Smart Home Market Forecast'}</h4>
+      <div className="flex items-end gap-1 h-48 mb-4">{data.map(d=>(
+        <div key={d.y} className="flex-1 flex flex-col items-center justify-end h-full">
+          <div className={`w-full rounded-t transition-all duration-300 ${d.y<=year?'bg-[#004030] dark:bg-[#D8C3A5]':'bg-slate-200 dark:bg-slate-600'}`} style={{height:`${(d.v/maxV)*100}%`}}/>
+          <span className="text-[9px] mt-1 text-slate-500">{d.y}</span>
+        </div>
+      ))}</div>
+      <input type="range" min={2020} max={2030} value={year} onChange={e=>setYear(+e.target.value)} className="w-full"/>
+      <div className="mt-3 text-center">
+        <span className="text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5]">${cur.v}B</span>
+        <span className="text-sm text-slate-500 ml-2">({year})</span>
+      </div>
+    </div>
+  );
+};
+
+const PESTELRadarLab=({lang})=>{
+  const labels=lang==='zh'?['政治','經濟','社會','科技','環境','法律']:['Political','Economic','Social','Tech','Environ','Legal'];
+  const[vals,setVals]=useState([7,8,9,10,6,7]);
+  const cx=150,cy=140,r=100;
+  const pts=vals.map((v,i)=>{const a=(Math.PI*2*i/6)-Math.PI/2;return{x:cx+r*(v/10)*Math.cos(a),y:cy+r*(v/10)*Math.sin(a)};});
+  const poly=pts.map(p=>`${p.x},${p.y}`).join(' ');
+  return(
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-serif font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{lang==='zh'?'🎯 PESTEL 影響力雷達圖':'🎯 PESTEL Impact Radar'}</h4>
+      <svg viewBox="0 0 300 280" className="w-full max-w-xs mx-auto">
+        {[2,4,6,8,10].map(lv=>{const ps=Array.from({length:6},(_,i)=>{const a=(Math.PI*2*i/6)-Math.PI/2;return`${cx+r*(lv/10)*Math.cos(a)},${cy+r*(lv/10)*Math.sin(a)}`;}).join(' ');return<polygon key={lv} points={ps} fill="none" stroke="#cbd5e1" strokeWidth="0.5"/>;})}
+        <polygon points={poly} fill="rgba(0,64,48,0.2)" stroke="#004030" strokeWidth="2"/>
+        {pts.map((p,i)=><text key={i} x={cx+120*(Math.cos((Math.PI*2*i/6)-Math.PI/2))} y={cy+120*(Math.sin((Math.PI*2*i/6)-Math.PI/2))} textAnchor="middle" dominantBaseline="middle" className="fill-slate-600 dark:fill-slate-300" fontSize="11">{labels[i]}</text>)}
+      </svg>
+      <div className="grid grid-cols-2 gap-2 mt-4">{labels.map((l,i)=>(
+        <div key={i} className="flex items-center gap-2">
+          <span className="text-xs w-12 truncate">{l}</span>
+          <input type="range" min={1} max={10} value={vals[i]} onChange={e=>{const nv=[...vals];nv[i]=+e.target.value;setVals(nv);}} className="flex-1"/>
+          <span className="text-xs font-bold w-5 text-right">{vals[i]}</span>
+        </div>
+      ))}</div>
+    </div>
+  );
+};
+
+const SubscriptionCalcLab=({lang})=>{
+  const[users,setUsers]=useState(500000);
+  const[price,setPrice]=useState(10);
+  const[churn,setChurn]=useState(5);
+  const mrr=users*price;const arr=mrr*12;const ltv=price/(churn/100);
+  return(
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-serif font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{lang==='zh'?'💰 訂閱制營收模擬器':'💰 Subscription Revenue Simulator'}</h4>
+      <div className="space-y-4">
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'付費用戶數':'Paying Users'}: {users.toLocaleString()}</label><input type="range" min={10000} max={2000000} step={10000} value={users} onChange={e=>setUsers(+e.target.value)} className="w-full"/></div>
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'月費 (USD)':'Monthly Price (USD)'}: ${price}</label><input type="range" min={3} max={30} value={price} onChange={e=>setPrice(+e.target.value)} className="w-full"/></div>
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'月流失率 (%)':'Monthly Churn (%)'}: {churn}%</label><input type="range" min={1} max={15} value={churn} onChange={e=>setChurn(+e.target.value)} className="w-full"/></div>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mt-5">
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">${(mrr/1e6).toFixed(1)}M</div><div className="text-[10px] text-slate-500">MRR</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">${(arr/1e6).toFixed(0)}M</div><div className="text-[10px] text-slate-500">ARR</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">${ltv.toFixed(0)}</div><div className="text-[10px] text-slate-500">LTV</div></div>
+      </div>
+    </div>
+  );
+};
+
+const PlatformNetworkLab=({lang})=>{
+  const[partners,setPartners]=useState(100);
+  const[devices,setDevices]=useState(2000);
+  const users=Math.round(partners*devices*0.8);const networkVal=Math.round(users*Math.log2(partners+1)/1000);
+  return(
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-serif font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{lang==='zh'?'🔗 平台網路效應模擬器':'🔗 Platform Network Effect Simulator'}</h4>
+      <div className="space-y-4">
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'合作品牌數':'Partner Brands'}: {partners}</label><input type="range" min={10} max={500} value={partners} onChange={e=>setPartners(+e.target.value)} className="w-full"/></div>
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'每品牌裝置型號':'Device Models/Brand'}: {devices}</label><input type="range" min={100} max={10000} step={100} value={devices} onChange={e=>setDevices(+e.target.value)} className="w-full"/></div>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mt-5">
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">{(users/1e6).toFixed(1)}M</div><div className="text-[10px] text-slate-500">{lang==='zh'?'潛在用戶':'Potential Users'}</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">{(partners*devices).toLocaleString()}</div><div className="text-[10px] text-slate-500">{lang==='zh'?'支援裝置數':'Devices'}</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">{networkVal}</div><div className="text-[10px] text-slate-500">{lang==='zh'?'網路價值指數':'Network Index'}</div></div>
+      </div>
+    </div>
+  );
+};
+
+const AgingCareROILab=({lang})=>{
+  const[seniors,setSeniors]=useState(10000);
+  const[monthFee,setMonthFee]=useState(20);
+  const[savingsPerSenior,setSavings]=useState(500);
+  const rev=seniors*monthFee*12;const savings=seniors*savingsPerSenior;const ratio=savings/rev;
+  return(
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-serif font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{lang==='zh'?'🏥 高齡照護 Smart Home ROI 計算器':'🏥 Elderly Care Smart Home ROI Calculator'}</h4>
+      <div className="space-y-4">
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'服務長者人數':'Enrolled Seniors'}: {seniors.toLocaleString()}</label><input type="range" min={1000} max={100000} step={1000} value={seniors} onChange={e=>setSeniors(+e.target.value)} className="w-full"/></div>
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'月服務費 (USD)':'Monthly Fee (USD)'}: ${monthFee}</label><input type="range" min={5} max={50} value={monthFee} onChange={e=>setMonthFee(+e.target.value)} className="w-full"/></div>
+        <div><label className="text-sm text-slate-500">{lang==='zh'?'每人年均醫療節省 (USD)':'Annual Healthcare Savings/Person (USD)'}: ${savingsPerSenior}</label><input type="range" min={100} max={2000} step={50} value={savingsPerSenior} onChange={e=>setSavings(+e.target.value)} className="w-full"/></div>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mt-5">
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">${(rev/1e6).toFixed(1)}M</div><div className="text-[10px] text-slate-500">{lang==='zh'?'年營收':'Annual Rev'}</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">${(savings/1e6).toFixed(1)}M</div><div className="text-[10px] text-slate-500">{lang==='zh'?'年醫療節省':'Healthcare Savings'}</div></div>
+        <div className="text-center p-3 bg-slate-50 dark:bg-slate-700 rounded-lg"><div className="text-lg font-black text-[#004030] dark:text-[#D8C3A5]">{ratio.toFixed(1)}x</div><div className="text-[10px] text-slate-500">{lang==='zh'?'社會效益比':'Social ROI'}</div></div>
+      </div>
+    </div>
+  );
+};
+
+/* ─── DICT (Bilingual) ─── */
+const dict={
+zh:{
+brand:"SHM",
+title:"Smart Home 商業模式創新",
+subtitle:"從 PESTEL 到 Emerging Trends 到商業模式設計",
+nav_modules:"單元目錄",nav_prev:"上一單元",nav_next:"下一單元",
+key_terms:"關鍵專有名詞",flip_prompt:"點擊翻轉",audio_read:"語音導覽",
+quiz_title:"模組知識檢定 (隨機 4 題)",
+submit:"提交答案",retry:"重新測驗",
+score:"得分",correct:"正確",incorrect:"錯誤",explanation:"解析",
+analytics_title:"Learning Analytics",analytics_desc:"追蹤你的學習歷程，了解各模組學習時間與測驗成績。",
+analytics_form_title:"個人資訊",analytics_group:"組別",analytics_dept:"系級",analytics_dept_ph:"例：IBS3",analytics_id:"學號",analytics_id_ph:"例：112212099",analytics_name:"姓名",analytics_name_ph:"例：Jimmy Lo",
+analytics_export_csv:"匯出 CSV 歷程記錄",analytics_fill_required:"請填寫完整資訊以解鎖匯出",
+group_options:["G1","G2","G3","G4","G5","G6","G7","G8","Others"],
+analytics_total_time:"總學習時間",analytics_total_clicks:"總互動點擊",analytics_overall_acc:"總體測驗答對率",
+analytics_module:"模組",analytics_time:"停留時間",analytics_clicks:"點擊次數",analytics_acc:"答對率",
+analytics_correct_ans_total:"答對 / 已填答 / 總題數",analytics_no_data:"尚未測驗",analytics_sec:"秒",analytics_times:"次",
+m0_nav:"0. 課程總覽",
+m0_title:"Smart Home：從外部環境到商業模式創新",
+m0_intro:"本課程探索智慧家庭產業如何從 PESTEL 外部環境變化中辨識新興趨勢，進而設計具可行性、獲利性與永續性的創新商業模式。透過 Ring、Samsung SmartThings 與高齡照護三個實戰案例，學習從趨勢洞察到商業模式設計的完整思維框架。",
+m0_why:"為什麼 Smart Home 重要？",
+m0_why_desc:"全球智慧家庭市場預計從 2024 年的 $128B 成長至 2030 年的 $537B (CAGR 27%)。COVID-19 加速了居家科技需求，高齡化社會、能源轉型與 AI 技術成熟正在重塑產業版圖。理解這些趨勢背後的驅動力，是設計成功商業模式的第一步。",
+m0_stats:[{val:"$537B",label:"2030 全球市場規模"},{val:"27%",label:"年複合成長率"},{val:"430M+",label:"SmartThings 用戶"},{val:"32%",label:"高齡照護 CAGR"}],
+m0_modules:[
+  {num:"01",title:"Smart Home 核心概念",desc:"定義、生態系架構與關鍵技術"},
+  {num:"02",title:"PESTEL 驅動力分析",desc:"六大外部環境如何形塑產業趨勢"},
+  {num:"03",title:"Case A：Ring (Amazon)",desc:"硬體＋訂閱制商業模式"},
+  {num:"04",title:"Case B：Samsung SmartThings",desc:"開放平台生態系策略"},
+  {num:"05",title:"Case C：Smart Home × 高齡照護",desc:"居家健康照護新商機"}
+],
+m0_start:"開始學習 →",
+// M1
+m1_nav:"1. 核心概念",m1_title:"Smart Home 核心概念",
+m1_p1:"Smart Home（智慧家庭）是透過物聯網（IoT）技術將家中設備互聯互通，讓居住者以自動化、遠端控制或 AI 輔助的方式管理居家環境（安全、能源、娛樂、健康），以提升便利性、安全性、能源效率與生活品質。",
+m1_p2:"「智慧家庭不只是把東西連上網——而是讓家變成一個會思考、會學習的系統。」",
+m1_p3:"Smart Home 的產業生態系由三層結構組成：底層是感測器與裝置（Devices），中間是連接與控制平台（Platforms），最上層是應用服務（Services）。Matter 協定的出現正在統一這三層之間的溝通標準。",
+m1_cards:[
+  {title:"IoT 物聯網",desc:"裝置透過網路互相溝通與交換資料的技術架構，是 Smart Home 的技術基礎。"},
+  {title:"Ecosystem 生態系",desc:"裝置、平台、服務三層結構，以及 Matter、Zigbee、Z-Wave 等互通標準。"},
+  {title:"Edge vs Cloud",desc:"資料在本地處理（低延遲、高隱私）或上傳雲端（強運算、跨裝置同步）的取捨。"},
+  {title:"Interoperability 互通性",desc:"不同品牌裝置能否協同工作——產業最大痛點，也是最大商機。"}
+],
+m1_terms:[
+  {front:"IoT (Internet of Things)",back:"物聯網：透過網路讓實體設備互相溝通、交換資料的技術架構"},
+  {front:"Matter Protocol",back:"由 CSA 聯盟制定的智慧家庭互通標準，讓不同品牌裝置可相互連接操作"},
+  {front:"Edge Computing",back:"邊緣運算：在本地裝置處理資料，降低延遲並保護隱私"}
+],
+m1_q:[
+  {q:"Smart Home 的核心技術基礎是什麼？",opts:["人工智慧","物聯網 (IoT)","區塊鏈","虛擬實境"],ans:1,exp:"IoT 是 Smart Home 的技術基礎，讓裝置能互相溝通與資料交換。"},
+  {q:"Matter 協定的主要目的是？",opts:["加速網路速度","統一智慧家庭裝置互通標準","提供雲端儲存","建立社群網路"],ans:1,exp:"Matter 由 CSA 聯盟制定，目標是讓不同品牌的智慧家庭裝置能互相連接操作。"},
+  {q:"Edge Computing 的優勢不包含以下哪一項？",opts:["低延遲","保護隱私","更強運算能力","減少頻寬使用"],ans:2,exp:"更強運算能力是雲端運算的優勢；邊緣運算以低延遲與隱私保護為主。"},
+  {q:"Smart Home 生態系的三層結構不包含？",opts:["裝置 (Devices)","平台 (Platforms)","服務 (Services)","礦業 (Mining)"],ans:3,exp:"三層結構為裝置、平台、服務，不包含礦業。"},
+  {q:"以下哪一個不是 Smart Home 的通訊協定？",opts:["Zigbee","Z-Wave","Matter","SMTP"],ans:3,exp:"SMTP 是電子郵件協定，不是智慧家庭通訊協定。"},
+  {q:"Interoperability 在 Smart Home 產業中指的是？",opts:["裝置的耐用度","不同品牌裝置互相協同工作的能力","網路速度","硬體價格"],ans:1,exp:"互通性指不同品牌裝置能否協同工作，是產業最大痛點之一。"},
+  {q:"以下何者是 Cloud Computing 的主要優勢？",opts:["低延遲","資料保留在本地","強大的跨裝置運算能力","不需網路"],ans:2,exp:"雲端運算可提供強大跨裝置運算能力，但需要網路連線且有延遲。"},
+  {q:"Smart Home 可以管理的面向不包含？",opts:["安全","能源","娛樂","太空探索"],ans:3,exp:"Smart Home 主要管理安全、能源、娛樂、健康等居家環境面向。"}
+],
+// M2
+m2_nav:"2. PESTEL 分析",m2_title:"PESTEL 驅動力分析",
+m2_p1:"PESTEL 分析幫助我們系統性地檢視影響智慧家庭產業的六大外部環境因素：Political（政治）、Economic（經濟）、Social（社會）、Technological（科技）、Environmental（環境）、Legal（法律）。每個因素都可能催生新的產業趨勢和商業機會。",
+m2_p2:"「聰明的企業不是等待環境改變——而是比別人早一步看見改變中的商機。」",
+m2_cards:[
+  {title:"P — Political 政治",desc:"各國智慧城市政策、節能減碳法規、政府補貼計畫，以及 GDPR 等資料隱私法規。"},
+  {title:"E — Economic 經濟",desc:"IoT 裝置成本下降、訂閱制經濟興起、房地產業將 Smart Home 作為附加價值。"},
+  {title:"S — Social 社會",desc:"高齡化社會推動居家照護需求、遠距工作常態化、Z 世代對科技生活的偏好。"},
+  {title:"T — Technological 科技",desc:"Matter 協定統一生態系、AI/語音助理成熟、邊緣運算與 5G 提升即時性。"},
+  {title:"E — Environmental 環境",desc:"智慧能源管理降低碳排、ESG 要求企業永續設計、電子廢棄物挑戰。"},
+  {title:"L — Legal 法律",desc:"產品安全認證、資安責任歸屬、跨境資料傳輸規範、裝置被駭法律責任。"}
+],
+m2_terms:[
+  {front:"PESTEL Framework",back:"分析 Political, Economic, Social, Technological, Environmental, Legal 六大外部環境因素的策略工具"},
+  {front:"GDPR",back:"歐盟通用資料保護規範：全球最嚴格的個人資料保護法規，影響 Smart Home 資料收集方式"},
+  {front:"ESG",back:"Environmental, Social, Governance：企業永續發展評估框架，驅動 Smart Home 產品的綠色設計"}
+],
+m2_q:[
+  {q:"PESTEL 中的 'T' 代表什麼？",opts:["Trade","Technological","Territorial","Temporal"],ans:1,exp:"T 代表 Technological（科技），分析技術變化對產業的影響。"},
+  {q:"以下哪一項屬於 PESTEL 中的 Social 因素？",opts:["5G 技術","碳排放法規","高齡化社會","政府補貼"],ans:2,exp:"高齡化社會是社會面因素，驅動居家照護需求。"},
+  {q:"GDPR 屬於 PESTEL 的哪一個面向？",opts:["Political","Legal","Economic","Social"],ans:1,exp:"GDPR 是法律規範，屬於 Legal 面向。"},
+  {q:"Matter 協定的出現屬於哪一個 PESTEL 因素？",opts:["Political","Economic","Technological","Environmental"],ans:2,exp:"Matter 是技術標準的統一，屬於 Technological 面向。"},
+  {q:"ESG 趨勢主要影響 Smart Home 的哪一面向？",opts:["娛樂功能","產品永續設計","通訊速度","售價策略"],ans:1,exp:"ESG 驅動企業在產品設計中納入環境永續思維。"},
+  {q:"房地產商將 Smart Home 作為賣點屬於哪一個 PESTEL 因素？",opts:["Political","Economic","Social","Legal"],ans:1,exp:"房地產附加價值屬於經濟面因素。"},
+  {q:"以下哪一項不是 PESTEL 分析的目的？",opts:["辨識外部環境變化","評估技術可行性","發現商業機會","預測產品銷量"],ans:3,exp:"PESTEL 用於辨識外部環境變化和商業機會，不是預測具體銷量。"},
+  {q:"遠距工作常態化屬於 PESTEL 的哪一個面向？",opts:["Technological","Social","Economic","Environmental"],ans:1,exp:"遠距工作是社會行為的變化，屬於 Social 面向。"}
+],
+// M3
+m3_nav:"3. Case A：Ring",m3_title:"Case A：Ring (Amazon) — 硬體＋訂閱制",
+m3_p1:"Ring 的創業故事是科技產業的經典案例。2013 年創辦人 Jamie Siminoff 在 Shark Tank 節目上被拒絕投資，但節目曝光帶來了銷量與投資人的關注。2014 年改名為 Ring 後重新定位為安防品牌，2018 年被 Amazon 以約 $1B 收購，整合進 Alexa 生態系。2025 年 Ring 年營收突破 $2B。",
+m3_p2:"「Ring 的真正價值不在門鈴——在於它成為 Amazon 智慧家庭生態系的入口。」",
+m3_p3:"Ring 的商業模式核心：低價硬體吸引用戶安裝，再透過 Ring Protect 訂閱方案（雲端錄影回放、AI 人物偵測、包裹偵測）創造經常性收入 (Recurring Revenue)。被 Amazon 收購後，Ring 成為 Alexa 生態系的安防入口，形成「硬體當入口、訂閱賺利潤」的飛輪效應。",
+m3_cards:[
+  {title:"PESTEL 驅動力",desc:"S（社會安全需求升高）+ T（AI 影像辨識技術成熟）→ 催生平價智慧安防市場"},
+  {title:"Emerging Trend",desc:"居家安防從專業保全走向 DIY 普及化，消費者用手機就能監控家門"},
+  {title:"Business Model",desc:"硬體低毛利入口 + 訂閱高毛利服務 = 經常性收入 + 生態系鎖定效應"},
+  {title:"Key Numbers",desc:"門鈴攝影機市場 2033 年預估 $6.8B | Ring 市佔率第一 | 10M+ 安裝量"}
+],
+m3_terms:[
+  {front:"Recurring Revenue",back:"經常性收入：透過訂閱制產生的持續性營收，如 Ring Protect 月費方案"},
+  {front:"Hardware as Entry Point",back:"硬體入口策略：以低價硬體吸引用戶進入生態系，再透過軟體服務獲利"},
+  {front:"Ecosystem Lock-in",back:"生態系鎖定：用戶因已投入的裝置和資料而難以離開平台的黏性效應"}
+],
+m3_q:[
+  {q:"Ring 被哪家公司收購？",opts:["Google","Apple","Amazon","Samsung"],ans:2,exp:"Ring 在 2018 年被 Amazon 以約 $1B 收購。"},
+  {q:"Ring 的主要營收模式是？",opts:["純硬體銷售","廣告收入","硬體 + 訂閱制","授權費"],ans:2,exp:"Ring 以低價硬體吸引用戶，再透過 Ring Protect 訂閱方案獲利。"},
+  {q:"Ring 創辦人在 Shark Tank 的經歷是？",opts:["獲得所有投資","被拒絕投資","獲得部分投資","沒有參加"],ans:1,exp:"2013 年 Jamie Siminoff 在 Shark Tank 被拒絕，但曝光反而帶來銷量。"},
+  {q:"Ring 的 PESTEL 主要驅動力是？",opts:["P + E","S + T","E + L","T + E"],ans:1,exp:"Social（安全需求）+ Technological（AI 影像辨識）是 Ring 的主要驅動力。"},
+  {q:"Ring Protect 提供的服務不包含？",opts:["雲端錄影回放","AI 人物偵測","免費硬體更換","包裹偵測"],ans:2,exp:"Ring Protect 主要提供雲端錄影回放和 AI 偵測功能，不包含免費硬體更換。"},
+  {q:"Ring 的商業模式中，「飛輪效應」指的是？",opts:["硬體越賣越便宜","用戶越多 → 數據越多 → 服務越好 → 吸引更多用戶","廣告收入成長","政府補貼增加"],ans:1,exp:"飛輪效應指用戶增長帶動數據和服務改善，進一步吸引新用戶的正向循環。"},
+  {q:"Ring 2025 年的年營收約為多少？",opts:["$500M","$1B","$2B","$5B"],ans:2,exp:"Ring 2025 年年營收突破 $2B。"},
+  {q:"Ring 被 Amazon 收購後整合進哪個生態系？",opts:["Google Home","Apple HomeKit","Alexa","SmartThings"],ans:2,exp:"Ring 被整合進 Amazon 的 Alexa 生態系。"}
+],
+// M4
+m4_nav:"4. Case B：SmartThings",m4_title:"Case B：Samsung SmartThings — 開放平台生態系",
+m4_p1:"Samsung 於 2014 年收購 SmartThings 新創公司，將其打造為開放的智慧家庭平台。不同於封閉生態系，SmartThings 支援超過 390 個合作品牌的 4,700+ 裝置型號，並率先支援 Matter 1.5 標準。截至 2025 年底，SmartThings 用戶突破 4.3 億。",
+m4_p2:"「SmartThings 的策略是：開放即護城河——越多品牌加入，平台就越有價值。」",
+m4_p3:"SmartThings 的商業模式核心不在平台本身收費，而是透過龐大用戶基數推動三星家電、電視等硬體銷售，並利用聚合數據優化產品開發與用戶體驗。2025 年更宣布與保險公司合作，用 SmartThings 連接裝置數據降低居家保險費。",
+m4_cards:[
+  {title:"PESTEL 驅動力",desc:"T（Matter 協定統一標準）+ L（互通性法規壓力）→ 推動開放生態系趨勢"},
+  {title:"Emerging Trend",desc:"從封閉品牌生態走向開放互通平台，一個 App 控制所有品牌裝置"},
+  {title:"Business Model",desc:"平台免費 + 硬體銷售飛輪 + 數據資產 + 保險/服務業合作分潤"},
+  {title:"Growth Trajectory",desc:"2019 年 100M → 2024 年 350M → 2025 年 430M+ 用戶"}
+],
+m4_terms:[
+  {front:"Platform Ecosystem",back:"平台生態系：以開放平台連結多方參與者（品牌、開發者、用戶），創造網路效應的商業策略"},
+  {front:"Matter Standard",back:"由 Apple、Google、Amazon、Samsung 共同支持的智慧家庭互通協定，解決裝置不相容問題"},
+  {front:"Network Effect",back:"網路效應：平台使用者越多，對每個使用者的價值就越高的正向循環"}
+],
+m4_q:[
+  {q:"Samsung 何時收購 SmartThings？",opts:["2010","2014","2018","2020"],ans:1,exp:"Samsung 於 2014 年收購 SmartThings。"},
+  {q:"SmartThings 的平台策略是？",opts:["封閉生態系","開放平台","純硬體銷售","廣告平台"],ans:1,exp:"SmartThings 採用開放平台策略，支援多品牌裝置。"},
+  {q:"截至 2025 年底 SmartThings 有多少用戶？",opts:["100M","290M","350M","430M+"],ans:3,exp:"2025 年底 SmartThings 突破 4.3 億用戶。"},
+  {q:"SmartThings 的主要獲利方式不包含？",opts:["推動三星硬體銷售","平台月費","數據資產","保險合作"],ans:1,exp:"SmartThings 本身不收取平台月費，主要透過間接方式獲利。"},
+  {q:"Matter 標準對 SmartThings 的意義是？",opts:["增加封閉性","擴大互通裝置範圍","降低品質","減少用戶"],ans:1,exp:"Matter 標準讓更多裝置能加入 SmartThings 生態系。"},
+  {q:"SmartThings 支援多少合作品牌？",opts:["50+","100+","200+","390+"],ans:3,exp:"SmartThings 支援超過 390 個合作品牌。"},
+  {q:"網路效應 (Network Effect) 是指？",opts:["網路速度越快越好","使用者越多平台價值越高","網路成本越低越好","伺服器越多越好"],ans:1,exp:"網路效應指平台使用者越多，對每個使用者的價值就越高。"},
+  {q:"SmartThings 率先支援的最新 Matter 版本是？",opts:["Matter 1.0","Matter 1.2","Matter 1.4","Matter 1.5"],ans:3,exp:"SmartThings 率先支援 Matter 1.5，包括攝影機支援。"}
+],
+// M5
+m5_nav:"5. Case C：高齡照護",m5_title:"Case C：Smart Home × 高齡照護",
+m5_p1:"全球人口高齡化正在創造龐大的居家照護需求。到 2030 年，所有嬰兒潮世代都將超過 65 歲。77% 的 55 歲以上長者希望在家中老化 (Aging in Place)，但居家照護人力嚴重不足。Smart Home 技術正成為填補這個缺口的關鍵解方。",
+m5_p2:"「Aging in Place 不是夢想——而是科技可以實現的日常。」",
+m5_p3:"Amazon 的 Alexa Together（現已升級為 Alexa Emergency Assist）提供 24/7 緊急回應專線、跌倒偵測（搭配 Vayyar Care 壁掛感測器）、活動追蹤動態牆、用藥提醒和遠端照護設定。這是「B2B2C 訂閱 + 保險/醫療合作」商業模式的典型代表。居家健康照護是 Smart Home 中成長最快的子市場，CAGR 高達 32%。",
+m5_cards:[
+  {title:"PESTEL 驅動力",desc:"S（超高齡社會來臨）+ T（IoT 感測器與穿戴裝置成熟）→ 催生居家智慧照護"},
+  {title:"Emerging Trend",desc:"從機構式長照轉向居家智慧照護，科技讓長者能安全獨立地在家生活"},
+  {title:"Business Model",desc:"B2B2C 訂閱制 + 保險公司合作分潤 + 醫療機構數據整合"},
+  {title:"Key Numbers",desc:"高齡照護 CAGR 32% | 77% 長者希望 Aging in Place | 居家照護人力需求成長 33%"}
+],
+m5_terms:[
+  {front:"Aging in Place",back:"在宅老化：長者在自己家中安全舒適地老化，不需搬遷到安養機構"},
+  {front:"B2B2C Model",back:"企業對企業對消費者模式：如科技公司 → 保險公司/醫療機構 → 長者用戶"},
+  {front:"Demand Response",back:"需量反應：電力尖峰時自動調整裝置用電，形成「虛擬電廠」效果以穩定電網"}
+],
+m5_q:[
+  {q:"到 2030 年，嬰兒潮世代將全部超過幾歲？",opts:["55","60","65","70"],ans:2,exp:"到 2030 年，所有嬰兒潮世代都將超過 65 歲。"},
+  {q:"有多少比例的長者希望 Aging in Place？",opts:["50%","65%","77%","90%"],ans:2,exp:"77% 的 55 歲以上長者希望在家中老化。"},
+  {q:"居家健康照護在 Smart Home 子市場的 CAGR 是？",opts:["15%","22%","27%","32%"],ans:3,exp:"居家健康照護 CAGR 高達 32%，是 Smart Home 中成長最快的子市場。"},
+  {q:"Alexa Together 提供的功能不包含？",opts:["24/7 緊急回應","跌倒偵測","自動駕駛","活動追蹤"],ans:2,exp:"Alexa Together 不提供自動駕駛功能。"},
+  {q:"Smart Home 高齡照護的 PESTEL 主要驅動力是？",opts:["P + E","S + T","E + L","T + E"],ans:1,exp:"Social（高齡化）+ Technological（IoT/穿戴裝置）是主要驅動力。"},
+  {q:"B2B2C 模式在高齡照護中的「B2B」指？",opts:["科技公司對消費者","科技公司對保險/醫療機構","政府對企業","學校對家長"],ans:1,exp:"B2B2C 中第一個 B（科技公司）先對接第二個 B（保險/醫療機構），再服務 C（長者用戶）。"},
+  {q:"Vayyar Care 是什麼類型的裝置？",opts:["手環","壁掛感測器","智慧音箱","攝影機"],ans:1,exp:"Vayyar Care 是壁掛式感測器，可偵測跌倒事件。"},
+  {q:"居家照護人力在 2020-2030 的需求成長率約？",opts:["10%","20%","33%","50%"],ans:2,exp:"美國勞工統計局預估居家照護人力需求將成長 33%。"}
+],
+// M6
+m6_nav:"6. 外部資源",m6_title:"延伸學習資源",m6_desc:"精選的產業報告、案例影片與學術資源，幫助你深入了解 Smart Home 產業與商業模式設計。",
+// M7
+mlab_nav:"7. 互動實驗室",mlab_title:"互動實驗室",mlab_desc:"透過動態模擬器探索 Smart Home 產業的市場規模、PESTEL 影響力、訂閱制營收模型與平台網路效應。",
+mlab_labs:[
+  {title:"全球市場預測",desc:"拖曳時間軸觀察 2020-2030 年市場成長趨勢"},
+  {title:"PESTEL 雷達圖",desc:"調整各因素權重，觀察影響力分佈"},
+  {title:"訂閱制營收模擬",desc:"調整用戶數、月費與流失率，計算 MRR/ARR/LTV"},
+  {title:"平台網路效應",desc:"模擬合作品牌數與裝置數對平台價值的影響"},
+  {title:"高齡照護 ROI",desc:"計算智慧照護的營收與社會效益比"}
+],
+date:"Version 2026.03.24",
+copyright:"For Educational Use Only",
+architect_label:"Architect:",
+architect_name:"Prof. Shihmin Lo",
+architect_url:"https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+},
+en:{
+brand:"SHM",
+title:"Smart Home Business Model Innovation",
+subtitle:"From PESTEL to Emerging Trends to Business Model Design",
+nav_modules:"Module Directory",nav_prev:"Previous",nav_next:"Next Module",
+key_terms:"KEY TERMS",flip_prompt:"Click to flip",audio_read:"Audio Guide",
+quiz_title:"Module Quiz (Random 4 Questions)",
+submit:"Submit",retry:"Retry",
+score:"Score",correct:"Correct",incorrect:"Incorrect",explanation:"Explanation",
+analytics_title:"Learning Analytics",analytics_desc:"Track your learning journey — module time, clicks, and quiz performance.",
+analytics_form_title:"Student Info",analytics_group:"Group",analytics_dept:"Department",analytics_dept_ph:"e.g., IBS3",analytics_id:"Student ID",analytics_id_ph:"e.g., 112212099",analytics_name:"Name",analytics_name_ph:"e.g., Jimmy Lo",
+analytics_export_csv:"Export CSV Records",analytics_fill_required:"Complete all fields to unlock export",
+group_options:["G1","G2","G3","G4","G5","G6","G7","G8","Others"],
+analytics_total_time:"Total Study Time",analytics_total_clicks:"Total Clicks",analytics_overall_acc:"Overall Quiz Accuracy",
+analytics_module:"Module",analytics_time:"Time Spent",analytics_clicks:"Clicks",analytics_acc:"Accuracy",
+analytics_correct_ans_total:"Correct / Answered / Total",analytics_no_data:"No data yet",analytics_sec:"sec",analytics_times:"times",
+m0_nav:"0. Overview",
+m0_title:"Smart Home: From External Environment to Business Model Innovation",
+m0_intro:"This course explores how the Smart Home industry identifies emerging trends from PESTEL changes and designs feasible, profitable, and sustainable business models. Through three real cases — Ring, Samsung SmartThings, and Elderly Care — learn the complete framework from trend insight to business model design.",
+m0_why:"Why Does Smart Home Matter?",
+m0_why_desc:"The global Smart Home market is projected to grow from $128B in 2024 to $537B by 2030 (CAGR 27%). COVID-19 accelerated home tech demand, while aging populations, energy transition, and mature AI are reshaping the industry landscape. Understanding the driving forces behind these trends is the first step to designing successful business models.",
+m0_stats:[{val:"$537B",label:"2030 Global Market Size"},{val:"27%",label:"Compound Annual Growth Rate"},{val:"430M+",label:"SmartThings Users"},{val:"32%",label:"Elderly Care CAGR"}],
+m0_modules:[
+  {num:"01",title:"Smart Home Core Concepts",desc:"Definition, ecosystem architecture & key technologies"},
+  {num:"02",title:"PESTEL Analysis",desc:"How six external forces shape industry trends"},
+  {num:"03",title:"Case A: Ring (Amazon)",desc:"Hardware + Subscription business model"},
+  {num:"04",title:"Case B: Samsung SmartThings",desc:"Open platform ecosystem strategy"},
+  {num:"05",title:"Case C: Smart Home × Elderly Care",desc:"Home healthcare opportunities"}
+],
+m0_start:"Start Learning →",
+m1_nav:"1. Core Concepts",m1_title:"Smart Home Core Concepts",
+m1_p1:"Smart Home uses IoT technology to interconnect household devices, enabling residents to manage their home environment (security, energy, entertainment, health) through automation, remote control, or AI assistance — improving convenience, safety, energy efficiency, and quality of life.",
+m1_p2:"\"A Smart Home is not just about connecting things to the internet — it's about making your home a system that thinks and learns.\"",
+m1_p3:"The Smart Home ecosystem consists of three layers: Devices (sensors & actuators) at the bottom, Platforms (connectivity & control) in the middle, and Services (applications) at the top. The Matter protocol is unifying communication standards across all three layers.",
+m1_cards:[
+  {title:"IoT (Internet of Things)",desc:"The technological foundation where devices communicate and exchange data through networks."},
+  {title:"Ecosystem",desc:"Three-layer structure of devices, platforms, and services, plus interoperability standards like Matter, Zigbee, Z-Wave."},
+  {title:"Edge vs Cloud",desc:"The trade-off between local processing (low latency, high privacy) and cloud computing (powerful computation, cross-device sync)."},
+  {title:"Interoperability",desc:"Whether devices from different brands can work together — the industry's biggest pain point and biggest opportunity."}
+],
+m1_terms:[
+  {front:"IoT (Internet of Things)",back:"A technology architecture enabling physical devices to communicate and exchange data through networks"},
+  {front:"Matter Protocol",back:"A smart home interoperability standard by CSA Alliance, enabling cross-brand device connectivity"},
+  {front:"Edge Computing",back:"Processing data locally on devices, reducing latency and protecting privacy"}
+],
+m1_q:[
+  {q:"What is the core technology foundation of Smart Home?",opts:["Artificial Intelligence","IoT (Internet of Things)","Blockchain","Virtual Reality"],ans:1,exp:"IoT is the technological foundation, enabling devices to communicate and exchange data."},
+  {q:"What is the main purpose of the Matter protocol?",opts:["Speed up internet","Unify smart home device standards","Provide cloud storage","Build social networks"],ans:1,exp:"Matter aims to unify smart home device interoperability across brands."},
+  {q:"Which is NOT an advantage of Edge Computing?",opts:["Low latency","Privacy protection","More powerful computation","Reduced bandwidth usage"],ans:2,exp:"More powerful computation is a cloud advantage; edge computing focuses on low latency and privacy."},
+  {q:"Which is NOT part of the Smart Home ecosystem layers?",opts:["Devices","Platforms","Services","Mining"],ans:3,exp:"The three layers are Devices, Platforms, and Services."},
+  {q:"Which is NOT a Smart Home communication protocol?",opts:["Zigbee","Z-Wave","Matter","SMTP"],ans:3,exp:"SMTP is an email protocol, not a smart home protocol."},
+  {q:"What does Interoperability mean in Smart Home?",opts:["Device durability","Ability of different brands to work together","Network speed","Hardware pricing"],ans:1,exp:"Interoperability refers to different brands working together — the industry's biggest pain point."},
+  {q:"What is the main advantage of Cloud Computing?",opts:["Low latency","Data stays local","Powerful cross-device computation","No internet needed"],ans:2,exp:"Cloud provides powerful cross-device computation but requires internet and has latency."},
+  {q:"Which is NOT managed by Smart Home?",opts:["Security","Energy","Entertainment","Space exploration"],ans:3,exp:"Smart Home manages security, energy, entertainment, and health."}
+],
+m2_nav:"2. PESTEL Analysis",m2_title:"PESTEL Driving Forces Analysis",
+m2_p1:"PESTEL analysis helps systematically examine six external environmental factors affecting the Smart Home industry: Political, Economic, Social, Technological, Environmental, and Legal. Each factor can catalyze new industry trends and business opportunities.",
+m2_p2:"\"Smart companies don't wait for change — they see the opportunity in change before anyone else.\"",
+m2_cards:[
+  {title:"P — Political",desc:"Smart city policies, carbon reduction regulations, government subsidies, and data privacy laws like GDPR."},
+  {title:"E — Economic",desc:"Declining IoT device costs, rise of subscription economy, real estate using Smart Home as added value."},
+  {title:"S — Social",desc:"Aging society driving home care demand, remote work normalization, Gen Z tech lifestyle preferences."},
+  {title:"T — Technological",desc:"Matter protocol unifying ecosystems, mature AI/voice assistants, edge computing and 5G."},
+  {title:"E — Environmental",desc:"Smart energy management reducing carbon emissions, ESG requirements, e-waste challenges."},
+  {title:"L — Legal",desc:"Product safety certifications, cybersecurity liability, cross-border data transfer regulations."}
+],
+m2_terms:[
+  {front:"PESTEL Framework",back:"Strategic tool analyzing Political, Economic, Social, Technological, Environmental, and Legal external factors"},
+  {front:"GDPR",back:"EU General Data Protection Regulation: the world's strictest data privacy law, affecting Smart Home data collection"},
+  {front:"ESG",back:"Environmental, Social, Governance: sustainability framework driving green Smart Home product design"}
+],
+m2_q:[
+  {q:"What does 'T' stand for in PESTEL?",opts:["Trade","Technological","Territorial","Temporal"],ans:1,exp:"T stands for Technological — analyzing tech changes' impact on industry."},
+  {q:"Which belongs to the Social factor in PESTEL?",opts:["5G technology","Carbon emission laws","Aging society","Government subsidies"],ans:2,exp:"Aging society is a social factor driving home care demand."},
+  {q:"GDPR belongs to which PESTEL dimension?",opts:["Political","Legal","Economic","Social"],ans:1,exp:"GDPR is a legal regulation under the Legal dimension."},
+  {q:"The Matter protocol belongs to which PESTEL factor?",opts:["Political","Economic","Technological","Environmental"],ans:2,exp:"Matter is a technology standard unification — Technological factor."},
+  {q:"How does the ESG trend mainly impact Smart Home?",opts:["Entertainment features","Sustainable product design","Communication speed","Pricing strategy"],ans:1,exp:"ESG drives sustainable thinking in product design."},
+  {q:"Real estate adding Smart Home as value belongs to?",opts:["Political","Economic","Social","Legal"],ans:1,exp:"Adding property value is an economic factor."},
+  {q:"Which is NOT a purpose of PESTEL analysis?",opts:["Identify external changes","Evaluate technical feasibility","Discover opportunities","Predict exact sales"],ans:3,exp:"PESTEL identifies external changes and opportunities, not exact sales predictions."},
+  {q:"Remote work normalization belongs to which PESTEL?",opts:["Technological","Social","Economic","Environmental"],ans:1,exp:"Remote work is a social behavior change — Social factor."}
+],
+m3_nav:"3. Case A: Ring",m3_title:"Case A: Ring (Amazon) — Hardware + Subscription",
+m3_p1:"Ring's entrepreneurial story is a tech industry classic. In 2013, founder Jamie Siminoff was rejected on Shark Tank, but the show's exposure brought sales and investor attention. After rebranding to Ring in 2014, it was acquired by Amazon for ~$1B in 2018 and integrated into the Alexa ecosystem. By 2025, Ring's annual revenue exceeded $2B.",
+m3_p2:"\"Ring's real value isn't in the doorbell — it's being Amazon's entry point into the smart home ecosystem.\"",
+m3_p3:"Ring's core business model: low-cost hardware attracts users, then Ring Protect subscriptions (cloud video playback, AI person detection, package detection) generate recurring revenue. After Amazon's acquisition, Ring became Alexa's security gateway, creating a 'hardware as entry point, subscription for profit' flywheel effect.",
+m3_cards:[
+  {title:"PESTEL Drivers",desc:"S (rising safety concerns) + T (mature AI vision technology) → affordable smart security market"},
+  {title:"Emerging Trend",desc:"Home security shifting from professional services to DIY — consumers monitor their door via smartphone"},
+  {title:"Business Model",desc:"Low-margin hardware entry + high-margin subscription = recurring revenue + ecosystem lock-in"},
+  {title:"Key Numbers",desc:"Doorbell camera market projected $6.8B by 2033 | Ring #1 market share | 10M+ installations"}
+],
+m3_terms:[
+  {front:"Recurring Revenue",back:"Continuous income from subscriptions, like Ring Protect monthly plans"},
+  {front:"Hardware as Entry Point",back:"Strategy using low-cost hardware to attract users into an ecosystem, then monetizing through software services"},
+  {front:"Ecosystem Lock-in",back:"Stickiness effect where users find it hard to leave due to invested devices and data"}
+],
+m3_q:[
+  {q:"Which company acquired Ring?",opts:["Google","Apple","Amazon","Samsung"],ans:2,exp:"Ring was acquired by Amazon in 2018 for ~$1B."},
+  {q:"What is Ring's primary revenue model?",opts:["Hardware-only sales","Advertising","Hardware + Subscription","Licensing fees"],ans:2,exp:"Ring uses low-cost hardware to attract users, then monetizes through Ring Protect subscriptions."},
+  {q:"What happened to Ring's founder on Shark Tank?",opts:["Got full investment","Was rejected","Got partial investment","Didn't participate"],ans:1,exp:"Jamie Siminoff was rejected in 2013, but the exposure brought sales."},
+  {q:"What are Ring's main PESTEL drivers?",opts:["P + E","S + T","E + L","T + E"],ans:1,exp:"Social (safety concerns) + Technological (AI vision) are Ring's main drivers."},
+  {q:"Ring Protect does NOT include?",opts:["Cloud video playback","AI person detection","Free hardware replacement","Package detection"],ans:2,exp:"Ring Protect doesn't include free hardware replacement."},
+  {q:"What does 'flywheel effect' mean in Ring's model?",opts:["Hardware gets cheaper","More users → more data → better service → more users","Ad revenue growth","Government subsidies increase"],ans:1,exp:"The flywheel is a positive cycle where user growth improves data and services."},
+  {q:"Ring's 2025 annual revenue was approximately?",opts:["$500M","$1B","$2B","$5B"],ans:2,exp:"Ring's 2025 annual revenue exceeded $2B."},
+  {q:"After acquisition, Ring integrated into which ecosystem?",opts:["Google Home","Apple HomeKit","Alexa","SmartThings"],ans:2,exp:"Ring integrated into Amazon's Alexa ecosystem."}
+],
+m4_nav:"4. Case B: SmartThings",m4_title:"Case B: Samsung SmartThings — Open Platform Ecosystem",
+m4_p1:"Samsung acquired the SmartThings startup in 2014 and built it into an open smart home platform. Unlike closed ecosystems, SmartThings supports 4,700+ device models from 390+ partner brands and was first to support Matter 1.5. By end of 2025, SmartThings surpassed 430 million users.",
+m4_p2:"\"SmartThings' strategy is: openness IS the moat — the more brands join, the more valuable the platform becomes.\"",
+m4_p3:"SmartThings' core business model doesn't charge platform fees. Instead, it drives Samsung appliance and TV sales through its massive user base, while leveraging aggregated data to optimize product development. In 2025, Samsung announced insurance partnerships where SmartThings device data helps reduce home insurance premiums.",
+m4_cards:[
+  {title:"PESTEL Drivers",desc:"T (Matter protocol standardization) + L (interoperability regulatory pressure) → open ecosystem trend"},
+  {title:"Emerging Trend",desc:"From closed brand ecosystems to open interoperable platforms — one app controls all brands"},
+  {title:"Business Model",desc:"Free platform + hardware sales flywheel + data assets + insurance/service partnerships"},
+  {title:"Growth Trajectory",desc:"2019: 100M → 2024: 350M → 2025: 430M+ users"}
+],
+m4_terms:[
+  {front:"Platform Ecosystem",back:"Business strategy connecting multiple participants (brands, developers, users) via an open platform to create network effects"},
+  {front:"Matter Standard",back:"Smart home interoperability protocol supported by Apple, Google, Amazon, Samsung — solving device incompatibility"},
+  {front:"Network Effect",back:"Positive cycle where more platform users increase value for every individual user"}
+],
+m4_q:[
+  {q:"When did Samsung acquire SmartThings?",opts:["2010","2014","2018","2020"],ans:1,exp:"Samsung acquired SmartThings in 2014."},
+  {q:"What is SmartThings' platform strategy?",opts:["Closed ecosystem","Open platform","Hardware-only","Ad platform"],ans:1,exp:"SmartThings uses an open platform strategy supporting multiple brands."},
+  {q:"How many users did SmartThings have by end of 2025?",opts:["100M","290M","350M","430M+"],ans:3,exp:"SmartThings surpassed 430 million users by end of 2025."},
+  {q:"Which is NOT a SmartThings monetization method?",opts:["Driving Samsung hardware sales","Platform monthly fees","Data assets","Insurance partnerships"],ans:1,exp:"SmartThings doesn't charge platform monthly fees."},
+  {q:"What does Matter standard mean for SmartThings?",opts:["More closed","Expanded compatible devices","Lower quality","Fewer users"],ans:1,exp:"Matter standard expands the range of compatible devices."},
+  {q:"How many partner brands does SmartThings support?",opts:["50+","100+","200+","390+"],ans:3,exp:"SmartThings supports 390+ partner brands."},
+  {q:"Network Effect means?",opts:["Faster internet is better","More users increase platform value","Lower network cost","More servers are better"],ans:1,exp:"Network effect means more users increase value for everyone."},
+  {q:"What is the latest Matter version SmartThings first supported?",opts:["Matter 1.0","Matter 1.2","Matter 1.4","Matter 1.5"],ans:3,exp:"SmartThings was first to support Matter 1.5, including cameras."}
+],
+m5_nav:"5. Case C: Elderly Care",m5_title:"Case C: Smart Home × Elderly Care",
+m5_p1:"Global population aging is creating massive home care demand. By 2030, all Baby Boomers will be over 65. 77% of adults 55+ want to age in place, but home care workers are critically short. Smart Home technology is becoming the key solution to bridge this gap.",
+m5_p2:"\"Aging in Place is not a dream — it's an everyday reality that technology can deliver.\"",
+m5_p3:"Amazon's Alexa Together (now upgraded to Alexa Emergency Assist) provides 24/7 emergency response, fall detection (with Vayyar Care wall sensor), activity tracking feed, medication reminders, and remote care settings. This exemplifies the 'B2B2C subscription + insurance/healthcare partnership' business model. Home healthcare is the fastest-growing Smart Home sub-market at 32% CAGR.",
+m5_cards:[
+  {title:"PESTEL Drivers",desc:"S (super-aged society) + T (mature IoT sensors & wearables) → catalyzing smart home care"},
+  {title:"Emerging Trend",desc:"Shifting from institutional care to smart home care — tech enables safe independent living"},
+  {title:"Business Model",desc:"B2B2C subscription + insurance partnership revenue sharing + healthcare data integration"},
+  {title:"Key Numbers",desc:"Elderly care CAGR 32% | 77% want Aging in Place | Care worker demand growing 33%"}
+],
+m5_terms:[
+  {front:"Aging in Place",back:"Seniors aging safely and comfortably in their own homes without relocating to care facilities"},
+  {front:"B2B2C Model",back:"Business-to-Business-to-Consumer: e.g., tech company → insurance/healthcare → elderly users"},
+  {front:"Demand Response",back:"Automatically adjusting device power during peak hours, creating a 'virtual power plant' to stabilize the grid"}
+],
+m5_q:[
+  {q:"By 2030, all Baby Boomers will be over what age?",opts:["55","60","65","70"],ans:2,exp:"By 2030, all Baby Boomers will be over 65."},
+  {q:"What percentage of seniors want to age in place?",opts:["50%","65%","77%","90%"],ans:2,exp:"77% of adults 55+ want to age in place."},
+  {q:"What is the CAGR of home healthcare in Smart Home?",opts:["15%","22%","27%","32%"],ans:3,exp:"Home healthcare CAGR is 32%, the fastest-growing sub-market."},
+  {q:"Alexa Together does NOT provide?",opts:["24/7 emergency response","Fall detection","Self-driving cars","Activity tracking"],ans:2,exp:"Alexa Together doesn't provide self-driving car features."},
+  {q:"Main PESTEL drivers for elderly care Smart Home?",opts:["P + E","S + T","E + L","T + E"],ans:1,exp:"Social (aging) + Technological (IoT/wearables) are main drivers."},
+  {q:"What does 'B2B' mean in the B2B2C model?",opts:["Tech to consumer","Tech to insurance/healthcare","Government to business","School to parent"],ans:1,exp:"First B (tech company) connects to second B (insurance/healthcare), then serves C (elderly)."},
+  {q:"What type of device is Vayyar Care?",opts:["Wristband","Wall-mounted sensor","Smart speaker","Camera"],ans:1,exp:"Vayyar Care is a wall-mounted contactless sensor for fall detection."},
+  {q:"Home care worker demand growth rate 2020-2030?",opts:["10%","20%","33%","50%"],ans:2,exp:"Bureau of Labor Statistics projects 33% growth in home care workers."}
+],
+m6_nav:"6. Resources",m6_title:"Extended Learning Resources",m6_desc:"Curated industry reports, case videos, and academic resources to deepen your understanding of the Smart Home industry and business model design.",
+mlab_nav:"7. Interactive Lab",mlab_title:"Interactive Lab",mlab_desc:"Explore Smart Home market size, PESTEL impact, subscription revenue models, and platform network effects through dynamic simulators.",
+mlab_labs:[
+  {title:"Global Market Forecast",desc:"Drag the timeline to observe 2020-2030 market growth trends"},
+  {title:"PESTEL Radar Chart",desc:"Adjust factor weights to observe impact distribution"},
+  {title:"Subscription Revenue Simulator",desc:"Adjust users, pricing, and churn to calculate MRR/ARR/LTV"},
+  {title:"Platform Network Effect",desc:"Simulate how partner brands and devices affect platform value"},
+  {title:"Elderly Care ROI",desc:"Calculate smart care revenue vs social benefit ratio"}
+],
+date:"Version 2026.03.24",
+copyright:"For Educational Use Only",
+architect_label:"Architect:",
+architect_name:"Prof. Shihmin Lo",
+architect_url:"https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+}
+};
+
+/* ─── CONSTANTS ─── */
+const TOTAL=9; // M0 + M1-M5(5) + M6 + M7 + M8
+
+/* ─── App ─── */
+function App(){
+  const[lang,setLang]=useState('zh');
+  const[isDark,setIsDark]=useState(false);
+  const[module,setModule]=useState(0);
+  const[menuOpen,setMenuOpen]=useState(false);
+  const[ttsState,setTtsState]=useState('idle');
+  const[studentInfo,setStudentInfo]=useState({group:'',dept:'',id:'',name:''});
+  const[analytics,setAnalytics]=useState({time:Array(TOTAL).fill(0),clicks:Array(TOTAL).fill(0),quizCorrect:Array(TOTAL).fill(0),quizTotal:Array(TOTAL).fill(0)});
+  const contentRef=useRef(null);
+  const menuRef=useRef(null);
+  const t=dict[lang];
+
+  // Dark mode
+  useEffect(()=>{document.documentElement.classList.toggle('dark',isDark);},[isDark]);
+
+  // Timer
+  useEffect(()=>{const iv=setInterval(()=>{setAnalytics(a=>{const nt=[...a.time];nt[module]++;return{...a,time:nt};});},1000);return()=>clearInterval(iv);},[module]);
+
+  // Click tracking
+  const handleContentClick=()=>{setAnalytics(a=>{const nc=[...a.clicks];nc[module]++;return{...a,clicks:nc};});};
+
+  // Quiz submit
+  const handleQuizSubmit=(mid,correct,total)=>{setAnalytics(a=>{const qc=[...a.quizCorrect],qt=[...a.quizTotal];qc[mid]+=correct;qt[mid]+=total;return{...a,quizCorrect:qc,quizTotal:qt};});};
+
+  // Menu outside click
+  useEffect(()=>{if(!menuOpen)return;const h=e=>{if(menuRef.current&&!menuRef.current.contains(e.target))setMenuOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[menuOpen]);
+
+  // Module switch
+  useEffect(()=>{window.scrollTo({top:0,behavior:'smooth'});if('speechSynthesis' in window)window.speechSynthesis.cancel();setTtsState('idle');},[module]);
+
+  // Modules list
+  const modulesList=[
+    {id:0,icon:"🏠",num:undefined,title:t.m0_nav},
+    {id:1,icon:"📘",num:1,title:t.m1_nav},
+    {id:2,icon:"🔍",num:2,title:t.m2_nav},
+    {id:3,icon:"🛡️",num:3,title:t.m3_nav},
+    {id:4,icon:"🔗",num:4,title:t.m4_nav},
+    {id:5,icon:"❤️",num:5,title:t.m5_nav},
+    {id:6,icon:"🌐",num:undefined,title:t.m6_nav},
+    {id:7,icon:"⚡",num:undefined,title:t.mlab_nav},
+    {id:8,icon:"📊",num:undefined,title:lang==='zh'?'8. Learning Analytics':'8. Learning Analytics'},
+  ];
+
+  // TTS
+  const handleTTS=(action)=>{
+    if(!('speechSynthesis' in window))return;
+    if(action==='stop'){window.speechSynthesis.cancel();setTtsState('idle');return;}
+    if(action==='pause'){window.speechSynthesis.pause();setTtsState('paused');return;}
+    if(action==='play'){
+      if(ttsState==='paused'){window.speechSynthesis.resume();setTtsState('playing');return;}
+      window.speechSynthesis.cancel();
+      const sep=lang==='zh'?'。 ':'. ';
+      let texts=[];
+      if(module===0){texts=[t.m0_title,t.m0_intro,t.m0_why,t.m0_why_desc,...(t.m0_stats||[]).map(s=>`${s.label}: ${s.val}`),...(t.m0_modules||[]).map(m=>`${m.title}. ${m.desc}`)].filter(Boolean);}
+      else if(module>=1&&module<=5){const mk=`m${module}`;texts=[t[`${mk}_title`],...[1,2,3,4,5].map(n=>t[`${mk}_p${n}`]).filter(Boolean),...(t[`${mk}_cards`]||[]).map(c=>`${c.title}. ${c.desc}`),...(t[`${mk}_terms`]||[]).flatMap(tm=>[tm.front,tm.back])].filter(Boolean);}
+      else if(module===6){texts=[t.m6_title,t.m6_desc].filter(Boolean);}
+      else if(module===7){texts=[t.mlab_title,t.mlab_desc,...(t.mlab_labs||[]).map(l=>`${l.title}. ${l.desc}`)].filter(Boolean);}
+      else{texts=[t.analytics_title,t.analytics_desc].filter(Boolean);}
+      const text=texts.join(sep);
+      const utterance=new SpeechSynthesisUtterance(text);
+      utterance.rate=0.95;
+      const voices=window.speechSynthesis.getVoices();
+      if(lang==='zh'){const v=voices.find(v=>v.lang==='zh-TW'&&v.name.includes('Yating'))||voices.find(v=>v.lang==='zh-TW')||voices.find(v=>v.lang.startsWith('zh'));if(v)utterance.voice=v;utterance.lang='zh-TW';}
+      else{const v=voices.find(v=>v.lang==='en-GB'&&(v.name.includes('Male')||v.name.includes('Daniel')))||voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'));if(v)utterance.voice=v;utterance.lang='en-GB';}
+      utterance.onend=()=>setTtsState('idle');utterance.onerror=()=>setTtsState('idle');
+      window.speechSynthesis.speak(utterance);setTtsState('playing');
+    }
+  };
+
+  // CSV export
+  const exportCSV=()=>{
+    const rows=[['Module','Time(sec)','Clicks','Quiz Correct','Quiz Answered','Quiz Total']];
+    modulesList.forEach((m,i)=>{rows.push([m.title.replace(/,/g,' '),analytics.time[i],analytics.clicks[i],analytics.quizCorrect[i],analytics.quizTotal[i],i>=1&&i<=5?8:0]);});
+    const totalTime=analytics.time.reduce((a,b)=>a+b,0);
+    const totalClicks=analytics.clicks.reduce((a,b)=>a+b,0);
+    const totalCorrect=analytics.quizCorrect.reduce((a,b)=>a+b,0);
+    const totalAnswered=analytics.quizTotal.reduce((a,b)=>a+b,0);
+    rows.push([]);
+    rows.push(['Group',studentInfo.group,'Dept',studentInfo.dept,'ID',studentInfo.id,'Name',studentInfo.name]);
+    rows.push(['Total Time',totalTime,'Total Clicks',totalClicks,'Total Correct',totalCorrect,'Total Answered',totalAnswered]);
+    const bom='\uFEFF';const csv=bom+rows.map(r=>r.join(',')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`SHM_Analytics_${studentInfo.id||'unknown'}.csv`;a.click();URL.revokeObjectURL(url);
+  };
+
+  // Render learning module
+  const renderModule=(num)=>{
+    const mk=`m${num}`;
+    return(
+      <div className="space-y-6 text-lg leading-relaxed text-slate-700 dark:text-slate-300 animate-fade-in">
+        <H2 icon={modulesList[num].icon} number={num}>{t[`${mk}_title`]}</H2>
+        <p>{t[`${mk}_p1`]}</p>
+        <p className="p-4 bg-slate-100 dark:bg-slate-800 rounded-lg italic font-serif">{t[`${mk}_p2`]}</p>
+        {t[`${mk}_p3`]&&<p>{t[`${mk}_p3`]}</p>}
+        {t[`${mk}_cards`]&&<div className="grid grid-cols-1 md:grid-cols-2 gap-4">{t[`${mk}_cards`].map((c,i)=>(
+          <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-2">{c.title}</h4>
+            <p className="text-sm text-slate-600 dark:text-slate-400">{c.desc}</p>
+          </div>
+        ))}</div>}
+        <div className="mt-8">
+          <h3 className="text-lg font-bold uppercase tracking-wider text-slate-500 mb-4">{t.key_terms}</h3>
+          <div key={`terms-${module}`} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {t[`${mk}_terms`].map((term,i)=><FlipCard key={i} front={term.front} back={term.back} t={t}/>)}
+          </div>
+        </div>
+        <ModuleQuiz key={`quiz-${module}`} questions={t[`${mk}_q`]} t={t} moduleId={module} onQuizSubmit={handleQuizSubmit}/>
+      </div>
+    );
+  };
+
+  // Render resources
+  const renderResources=()=>{
+    const links=lang==='zh'?[
+      {label:'CBS: Ring 創辦人 Shark Tank 到 Amazon 收購',url:'https://www.youtube.com/watch?v=uoe7NNV7c0k',desc:'Ring 創辦人 Jamie Siminoff 從被拒絕到 $1B 被收購的創業故事影片'},
+      {label:'Fortune: Ring 從 Shark Tank 到 AI 轉型',url:'https://fortune.com/2026/02/25/amazon-ring-jamie-siminoff-shark-tank-success-pivot-to-ai/',desc:'Ring 創辦人最新轉向 AI 的深度報導'},
+      {label:'Samsung SmartThings 平台生態系影片',url:'https://youtu.be/76DlT_2YM4k?si=91NRFZWwLa_kCA9G',desc:'Samsung SmartThings 開放平台策略與最新發展'},
+      {label:'Samsung Newsroom: 率先支援 Matter 攝影機',url:'https://news.samsung.com/global/samsung-smartthings-becomes-the-industrys-first-to-support-matter-cameras',desc:'SmartThings 成為業界首個支援 Matter 1.5 攝影機的平台'},
+      {label:'Smart Home 高齡照護科技影片',url:'https://youtu.be/hG1BiA5RwHo?si=-lWHAuqDtDErXKzF',desc:'Smart Home 科技如何幫助長者安全獨立生活'},
+      {label:'Amazon: Alexa Together 遠距照護服務',url:'https://www.aboutamazon.com/news/devices/alexa-together-launches-to-help-customers-remotely-care-for-loved-ones',desc:'Amazon 推出的長者遠距照護訂閱服務詳細介紹'},
+    ]:[
+      {label:'CBS: Ring Founder Shark Tank to Amazon',url:'https://www.youtube.com/watch?v=uoe7NNV7c0k',desc:'Ring founder Jamie Siminoff\'s journey from Shark Tank rejection to $1B acquisition'},
+      {label:'Fortune: Ring Founder\'s Pivot to AI',url:'https://fortune.com/2026/02/25/amazon-ring-jamie-siminoff-shark-tank-success-pivot-to-ai/',desc:'In-depth report on Ring founder\'s latest AI pivot'},
+      {label:'Samsung SmartThings Platform Video',url:'https://youtu.be/76DlT_2YM4k?si=91NRFZWwLa_kCA9G',desc:'Samsung SmartThings open platform strategy overview'},
+      {label:'Samsung Newsroom: First Matter Camera Support',url:'https://news.samsung.com/global/samsung-smartthings-becomes-the-industrys-first-to-support-matter-cameras',desc:'SmartThings becomes first platform to support Matter 1.5 cameras'},
+      {label:'Smart Home Elderly Care Technology',url:'https://youtu.be/hG1BiA5RwHo?si=-lWHAuqDtDErXKzF',desc:'How Smart Home tech helps seniors live safely and independently'},
+      {label:'Amazon: Alexa Together Remote Care',url:'https://www.aboutamazon.com/news/devices/alexa-together-launches-to-help-customers-remotely-care-for-loved-ones',desc:'Amazon\'s subscription service for elderly remote caregiving'},
+    ];
+    const otherLinks=[
+      {icon:'📊',cat:lang==='zh'?'產業報告':'Industry Reports',items:lang==='zh'?[
+        {label:'Grand View Research: Smart Home Market Report',url:'https://www.grandviewresearch.com/industry-analysis/smart-homes-industry',desc:'全球 Smart Home 市場規模、趨勢與預測至 2030 年'},
+        {label:'Statista: Smart Home Worldwide',url:'https://www.statista.com/outlook/cmo/smart-home/worldwide',desc:'全球智慧家庭市場數據與滲透率統計'},
+      ]:[
+        {label:'Grand View Research: Smart Home Market Report',url:'https://www.grandviewresearch.com/industry-analysis/smart-homes-industry',desc:'Global Smart Home market size, trends & forecast to 2030'},
+        {label:'Statista: Smart Home Worldwide',url:'https://www.statista.com/outlook/cmo/smart-home/worldwide',desc:'Global smart home market data and penetration statistics'},
+      ]},
+      {icon:'🎓',cat:lang==='zh'?'學術資源':'Academic Resources',items:lang==='zh'?[
+        {label:'JMIR Aging: IoT Smart Home 高齡照護可行性研究',url:'https://aging.jmir.org/2020/2/e21964/',desc:'IoT 裝置在社區獨居長者家中實測的先驅學術研究'},
+        {label:'Google Sustainability: Nest 需量反應',url:'https://sustainability.google/stories/nest-demand-response/',desc:'Nest 溫控器如何建立虛擬電廠、節省超過 1,130 億度電'},
+      ]:[
+        {label:'JMIR Aging: IoT Smart Home Elderly Feasibility Study',url:'https://aging.jmir.org/2020/2/e21964/',desc:'Pioneering study testing IoT devices in community-dwelling older adults\' homes'},
+        {label:'Google Sustainability: Nest Demand Response',url:'https://sustainability.google/stories/nest-demand-response/',desc:'How Nest thermostats build virtual power plants, saving 113B+ kWh'},
+      ]},
+    ];
+    return(
+      <div className="space-y-10 animate-fade-in">
+        <H2 icon="🌐">{t.m6_title}</H2>
+        <p className="text-slate-600 dark:text-slate-400">{t.m6_desc}</p>
+        <div>
+          <h3 className="text-xl font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-5">{lang==='zh'?'📹 三大案例影片與報導':'📹 Three Case Videos & Articles'}</h3>
+          <div className="grid md:grid-cols-2 gap-3">{links.map((l,i)=><LinkCard key={i} {...l}/>)}</div>
+        </div>
+        {otherLinks.map((sec,si)=>(
+          <div key={si}>
+            <h4 className="flex items-center gap-2 text-base font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide mb-3"><span>{sec.icon}</span>{sec.cat}</h4>
+            <div className="grid md:grid-cols-2 gap-3">{sec.items.map((l,i)=><LinkCard key={i} {...l}/>)}</div>
+          </div>
+        ))}
+        <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 rounded-xl p-5 border border-[#004030]/20 dark:border-[#D8C3A5]/20">
+          <p className="text-sm text-slate-600 dark:text-slate-400">⚠️ {lang==='zh'?'以上資源連結指向外部網站，內容由各發布者所有。本課程僅作教學引用，不代表背書或保證其準確性。':'Links point to external sites owned by their publishers. This course cites them for educational purposes only and does not endorse or guarantee their accuracy.'}</p>
+        </div>
+      </div>
+    );
+  };
+
+  // Render lab
+  const renderLab=()=>(
+    <div className="space-y-8 animate-fade-in">
+      <H2 icon="⚡">{t.mlab_title}</H2>
+      <p className="mt-4 text-slate-600 dark:text-slate-400">{t.mlab_desc}</p>
+      <MarketGrowthLab lang={lang}/>
+      <div className="grid md:grid-cols-2 gap-6">
+        <PESTELRadarLab lang={lang}/>
+        <SubscriptionCalcLab lang={lang}/>
+      </div>
+      <div className="grid md:grid-cols-2 gap-6">
+        <PlatformNetworkLab lang={lang}/>
+        <AgingCareROILab lang={lang}/>
+      </div>
+    </div>
+  );
+
+  // Render analytics
+  const renderAnalytics=()=>{
+    const totalTime=analytics.time.reduce((a,b)=>a+b,0);
+    const totalClicks=analytics.clicks.reduce((a,b)=>a+b,0);
+    const totalCorrect=analytics.quizCorrect.reduce((a,b)=>a+b,0);
+    const totalAnswered=analytics.quizTotal.reduce((a,b)=>a+b,0);
+    const overallAcc=totalAnswered>0?Math.round(totalCorrect/totalAnswered*100):0;
+    const canExport=studentInfo.group&&studentInfo.dept&&studentInfo.id&&studentInfo.name;
+    return(
+      <div className="space-y-8 animate-fade-in">
+        <H2 icon="📊">{t.analytics_title}</H2>
+        <p className="text-slate-600 dark:text-slate-400">{t.analytics_desc}</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center border border-slate-200 dark:border-slate-700"><div className="text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5]">{totalTime}{t.analytics_sec}</div><div className="text-xs text-slate-500">{t.analytics_total_time}</div></div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center border border-slate-200 dark:border-slate-700"><div className="text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5]">{totalClicks}{t.analytics_times}</div><div className="text-xs text-slate-500">{t.analytics_total_clicks}</div></div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center border border-slate-200 dark:border-slate-700"><div className="text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5]">{overallAcc}%</div><div className="text-xs text-slate-500">{t.analytics_overall_acc}</div></div>
+        </div>
+        <div className="overflow-x-auto"><table className="w-full text-sm">
+          <thead><tr className="border-b border-slate-300 dark:border-slate-600">
+            <th className="text-left py-2 px-3">{t.analytics_module}</th><th className="text-right py-2 px-3">{t.analytics_time}</th><th className="text-right py-2 px-3">{t.analytics_clicks}</th><th className="text-right py-2 px-3">{t.analytics_correct_ans_total}</th>
+          </tr></thead>
+          <tbody>{modulesList.map((m,i)=>{const answered=analytics.quizTotal[i];const correct=analytics.quizCorrect[i];const total=i>=1&&i<=5?8:0;return(
+            <tr key={i} className="border-b border-slate-100 dark:border-slate-700"><td className="py-2 px-3">{m.title}</td><td className="text-right py-2 px-3">{analytics.time[i]}{t.analytics_sec}</td><td className="text-right py-2 px-3">{analytics.clicks[i]}</td><td className="text-right py-2 px-3">{total>0?`${correct} / ${answered} / ${total}`:'-'}</td></tr>
+          );})}</tbody>
+        </table></div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+          <h3 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">{t.analytics_form_title}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label className="text-sm text-slate-500 mb-1 block">{t.analytics_group}</label><select value={studentInfo.group} onChange={e=>setStudentInfo({...studentInfo,group:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white"><option value="">--</option>{t.group_options.map(g=><option key={g} value={g}>{g}</option>)}</select></div>
+            <div><label className="text-sm text-slate-500 mb-1 block">{t.analytics_dept}</label><input placeholder={t.analytics_dept_ph} value={studentInfo.dept} onChange={e=>setStudentInfo({...studentInfo,dept:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white"/></div>
+            <div><label className="text-sm text-slate-500 mb-1 block">{t.analytics_id}</label><input placeholder={t.analytics_id_ph} value={studentInfo.id} onChange={e=>setStudentInfo({...studentInfo,id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white"/></div>
+            <div><label className="text-sm text-slate-500 mb-1 block">{t.analytics_name}</label><input placeholder={t.analytics_name_ph} value={studentInfo.name} onChange={e=>setStudentInfo({...studentInfo,name:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white"/></div>
+          </div>
+          <button onClick={exportCSV} disabled={!canExport} className="mt-4 px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg disabled:opacity-40">{canExport?t.analytics_export_csv:t.analytics_fill_required}</button>
+        </div>
+      </div>
+    );
+  };
+
+  // Render content
+  const renderContent=()=>{
+    const fade='animate-fade-in';
+    switch(module){
+      case 0:return(
+        <div className={`space-y-8 text-lg leading-relaxed text-slate-700 dark:text-slate-300 ${fade}`}>
+          <div className="bg-[#004030] dark:bg-slate-800 rounded-2xl p-8 text-white">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#D8C3A5] mb-3">{lang==='zh'?'課程簡介':'Course Introduction'}</p>
+            <h2 className="text-3xl md:text-4xl font-serif font-black text-white mb-4">{t.m0_title}</h2>
+            <p className="text-[#D8C3A5]/90 text-base leading-relaxed">{t.m0_intro}</p>
+          </div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border-l-4 border-[#D8C3A5] shadow-sm">
+            <h3 className="text-xl font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-3">{t.m0_why}</h3>
+            <p className="text-base">{t.m0_why_desc}</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{t.m0_stats.map((s,i)=>(
+            <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center shadow-sm border border-slate-200 dark:border-slate-700">
+              <div className="text-2xl md:text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5] mb-1">{s.val}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{s.label}</div>
+            </div>
+          ))}</div>
+          <div>
+            <h3 className="text-lg font-bold uppercase tracking-wider text-slate-500 mb-4">{lang==='zh'?'課程模組':'Course Modules'}</h3>
+            <div className="space-y-3">{t.m0_modules.map((m,i)=>(
+              <button key={i} onClick={()=>setModule(i+1)} className="w-full flex items-center gap-5 bg-white dark:bg-slate-800 rounded-xl px-6 py-4 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all group text-left">
+                <div className="text-3xl font-black font-serif text-[#D8C3A5] w-10 shrink-0">{m.num}</div>
+                <div className="flex-1"><div className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-1">{m.title}</div><div className="text-sm text-slate-500">{m.desc}</div></div>
+                <IconChevronRight size={20} className="text-slate-300 group-hover:text-[#004030] dark:group-hover:text-[#D8C3A5] transition-colors"/>
+              </button>
+            ))}</div>
+          </div>
+          <div className="flex justify-end"><button onClick={()=>setModule(1)} className="px-8 py-3 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-serif font-bold hover:bg-[#002b20] dark:hover:bg-white rounded-lg shadow-md uppercase text-sm tracking-wider">{t.m0_start}</button></div>
+        </div>
+      );
+      case 1:case 2:case 3:case 4:case 5:return renderModule(module);
+      case 6:return renderResources();
+      case 7:return renderLab();
+      case 8:return renderAnalytics();
+      default:return null;
+    }
+  };
+
+  return(
+    <div className="min-h-screen bg-[#f4f4f4] dark:bg-[#121212] font-sans flex flex-col overflow-x-hidden pt-16 selection:bg-[#004030] selection:text-white dark:selection:bg-[#D8C3A5] dark:selection:text-[#004030]">
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 h-16 bg-[#004030] dark:bg-slate-900 text-white z-50 shadow-lg border-b border-[#D8C3A5]/30">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {/* Hamburger */}
+            <div className="relative" ref={menuRef}>
+              <button onClick={()=>setMenuOpen(!menuOpen)} className="p-2 hover:bg-white/10 rounded-lg transition-colors" aria-label="Toggle menu">
+                {menuOpen?<IconX size={20}/>:<IconMenu size={20}/>}
+              </button>
+              {menuOpen&&(
+                <div className="absolute top-full left-0 mt-1 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 z-[100] overflow-x-hidden">
+                  <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 px-4 py-2 border-b border-slate-200 dark:border-slate-700">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t.nav_modules}</p>
+                  </div>
+                  {modulesList.map(m=>(
+                    <button key={m.id} onClick={()=>{setModule(m.id);setMenuOpen(false);}}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left ${module===m.id?'bg-[#004030] text-white dark:bg-[#D8C3A5]/20 dark:text-[#D8C3A5] font-bold':'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
+                      <span className={module===m.id?'text-[#D8C3A5]':'opacity-50'}>{m.icon}</span>
+                      <span className="truncate">{m.title}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* Brand */}
+            <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})} className="flex items-center gap-2 text-white hover:text-[#D8C3A5] transition-colors">
+              <span className="font-serif font-black text-[#D8C3A5] text-lg tracking-widest">{t.brand}</span>
+              <span className="hidden sm:inline font-serif font-bold text-sm md:text-base">{t.title}</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2">
+            {/* TTS */}
+            <div className="flex items-center gap-1 mr-1 sm:mr-2">
+              {ttsState==='idle'&&<button onClick={()=>handleTTS('play')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg" title={t.audio_read}><IconPlay size={16}/></button>}
+              {ttsState==='playing'&&<><button onClick={()=>handleTTS('pause')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconPause size={16}/></button><button onClick={()=>handleTTS('stop')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconSquare size={16}/></button></>}
+              {ttsState==='paused'&&<><button onClick={()=>handleTTS('play')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconPlay size={16}/></button><button onClick={()=>handleTTS('stop')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconSquare size={16}/></button></>}
+            </div>
+            {/* Language */}
+            <button onClick={()=>setLang(l=>l==='zh'?'en':'zh')} className="px-2 py-1 text-xs sm:text-sm font-bold border border-[#D8C3A5]/50 rounded-lg hover:bg-white/10">{lang==='zh'?'EN':'中'}</button>
+            {/* Dark mode */}
+            <button onClick={()=>setIsDark(!isDark)} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg">{isDark?<IconSun size={18}/>:<IconMoon size={18}/>}</button>
+          </div>
+        </div>
+      </header>
+
+      {/* Body */}
+      <div className="flex-1 flex max-w-7xl mx-auto w-full px-3 sm:px-4 lg:px-6 py-6 gap-6">
+        {/* Sidebar */}
+        <aside className="hidden md:block w-64 shrink-0">
+          <div className="sticky top-20 space-y-1">
+            {modulesList.map(m=>(
+              <button key={m.id} onClick={()=>setModule(m.id)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all text-left ${module===m.id?'bg-[#004030] text-white dark:bg-[#D8C3A5]/20 dark:text-[#D8C3A5] font-bold shadow-sm':'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-[#004030] dark:hover:text-[#D8C3A5]'}`}>
+                <span className={module===m.id?'text-[#D8C3A5]':'opacity-50'}>{m.icon}</span>
+                <span className="truncate">{m.title}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* Main */}
+        <main className="flex-1 min-w-0" onClick={handleContentClick} ref={contentRef}>
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6 md:p-8">
+            {renderContent()}
+            {/* Bottom nav */}
+            <div className="mt-12 flex justify-between items-center pt-8 border-t border-slate-300 dark:border-slate-700">
+              <button onClick={()=>setModule(Math.max(0,module-1))} disabled={module===0} className="px-6 py-3 font-serif font-bold text-slate-500 hover:text-[#004030] dark:hover:text-[#D8C3A5] disabled:opacity-0 uppercase text-sm tracking-wider flex items-center">← {t.nav_prev}</button>
+              <button onClick={()=>setModule(Math.min(TOTAL-1,module+1))} disabled={module===TOTAL-1} className="px-8 py-3 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-serif font-bold hover:bg-[#002b20] dark:hover:bg-white disabled:opacity-0 uppercase text-sm tracking-wider shadow-md flex items-center">{t.nav_next} <IconArrowRight size={16} className="ml-2"/></button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Footer */}
+      <footer className="h-8 bg-[#004030] flex items-center justify-between px-4 shrink-0">
+        <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs">{t.date} · {t.copyright}</span>
+        <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs flex items-center gap-3">
+          <span className="flex items-center gap-1">Architect:&nbsp;<a href={t.architect_url} target="_blank" rel="noopener noreferrer" className="text-[#D8C3A5] hover:text-white underline underline-offset-2 transition-colors">{t.architect_name}</a></span>
+          <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})} className="text-[#D8C3A5] hover:text-white transition-colors font-bold cursor-pointer">Top ↑</button>
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
